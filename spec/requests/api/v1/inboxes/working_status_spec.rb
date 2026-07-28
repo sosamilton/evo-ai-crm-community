@@ -83,6 +83,30 @@ RSpec.describe 'Api::V1::Inboxes::WorkingStatus', type: :request do
         expect(response).to have_http_status(:ok)
         expect(json_response['data']).to have_key('closes_within_buffer')
       end
+
+      context 'when working hours are enabled and close within buffer' do
+        before do
+          inbox.update!(working_hours_enabled: true, timezone: 'UTC')
+          now = Time.zone.now.in_time_zone('UTC')
+          # Set today's working hours: open 00:00, close in 5 minutes
+          wh = inbox.working_hours.find_by(day_of_week: now.to_date.wday)
+          wh.update!(closed_all_day: false, open_all_day: false,
+                     open_hour: 0, open_minutes: 0,
+                     close_hour: now.hour, close_minutes: now.min + 5)
+        end
+
+        it 'returns closes_within_buffer=true when buffer >= minutes until close' do
+          get "/api/v1/inboxes/#{inbox.id}/working_status?buffer_minutes=10", headers: headers, as: :json
+
+          expect(json_response['data']['closes_within_buffer']).to be true
+        end
+
+        it 'returns closes_within_buffer=false when buffer < minutes until close' do
+          get "/api/v1/inboxes/#{inbox.id}/working_status?buffer_minutes=1", headers: headers, as: :json
+
+          expect(json_response['data']['closes_within_buffer']).to be false
+        end
+      end
     end
 
     context 'when user lacks inboxes.read permission' do

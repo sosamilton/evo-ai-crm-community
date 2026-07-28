@@ -81,7 +81,7 @@ RSpec.describe SlaEscalationJob do
       inbox.update!(auto_assignment_config: {})
       old_conv = create_queued_conversation(waiting_since: 20.minutes.ago)
 
-      stub_const('SlaEscalationJob::DEFAULT_SLA_MINUTES', 10)
+      allow_any_instance_of(SlaEscalationJob).to receive(:default_sla_minutes).and_return(10)
       described_class.new.perform
 
       expect(old_conv.reload.priority).to eq('urgent')

@@ -6,7 +6,7 @@ require 'sidekiq/testing'
 RSpec.describe QueueReassignmentJob do
   let(:agent) { User.create!(name: 'Agent', email: "agent-#{SecureRandom.hex(4)}@test.com") }
   let(:channel) { Channel::WebWidget.create!(website_url: 'https://test.example.com') }
-  let(:inbox) { Inbox.create!(name: 'Test Inbox', channel: channel, enable_auto_assignment: true) }
+  let(:inbox) { Inbox.create!(name: 'Test Inbox', channel: channel, enable_auto_assignment: true, auto_assignment_config: { 'max_assignment_limit' => 1 }) }
   let(:contact) { Contact.create!(name: 'Contact', email: "c-#{SecureRandom.hex(4)}@test.com") }
 
   def create_conversation(waiting_since: Time.current)
@@ -40,7 +40,30 @@ RSpec.describe QueueReassignmentJob do
         described_class.perform_now(inbox_id: inbox.id)
 
         expect(older.reload.assignee).to eq(agent)
+        # Agent has capacity 1, so newer stays queued
         expect(newer.reload.assignee).to be_nil
+      end
+    end
+
+    context 'when there are multiple queued conversations and multiple agents available' do
+      let(:agent2) { User.create!(name: 'Agent2', email: "agent2-#{SecureRandom.hex(4)}@test.com") }
+
+      it 'assigns as many conversations as agents with capacity (loop)' do
+        InboxMember.create!(user: agent2, inbox: inbox)
+        allow(OnlineStatusTracker).to receive(:get_available_users)
+          .and_return(agent.id.to_s => 'online', agent2.id.to_s => 'online')
+
+        conv1 = create_conversation(waiting_since: 2.hours.ago)
+        conv2 = create_conversation(waiting_since: 1.hour.ago)
+        conv3 = create_conversation(waiting_since: 5.minutes.ago)
+
+        allow(AutoAssignment::AgentAssignmentService).to receive(:new).and_call_original
+
+        described_class.perform_now(inbox_id: inbox.id)
+
+        expect(conv1.reload.assignee).not_to be_nil
+        expect(conv2.reload.assignee).not_to be_nil
+        expect(conv3.reload.assignee).to be_nil
       end
     end
 

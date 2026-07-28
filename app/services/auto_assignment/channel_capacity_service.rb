@@ -10,7 +10,8 @@ class AutoAssignment::ChannelCapacityService
     candidates = inbox.assignment_scope_agent_ids
     return candidates if effective_limit.blank?
 
-    candidates.select { |id| open_conversations_count_for(id) < effective_limit }
+    counts = open_conversations_counts_for(candidates)
+    candidates.select { |id| counts[id].to_i < effective_limit }
   end
 
   private
@@ -42,7 +43,8 @@ class AutoAssignment::ChannelCapacityService
   # Conteo cross-inbox (contrato v3 §3.2, §3.3): un agente puede integrar más
   # de un inbox del mismo grupo (ej. WhatsApp + Webchat), por lo que el
   # conteo de conversaciones abiertas no debe filtrarse por el inbox actual.
-  def open_conversations_count_for(agent_id)
-    User.find(agent_id).assigned_conversations.open.count
+  # Un solo query agrupado en vez de N queries individuales.
+  def open_conversations_counts_for(agent_ids)
+    Conversation.open.where(assignee_id: agent_ids).group(:assignee_id).count
   end
 end

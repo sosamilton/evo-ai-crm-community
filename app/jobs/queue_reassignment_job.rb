@@ -19,15 +19,19 @@ class QueueReassignmentJob < MutexApplicationJob
     inbox = Inbox.find_by(id: inbox_id)
     return if inbox.blank?
 
-    next_conversation = inbox.conversations
-                              .open.unassigned
-                              .order(waiting_since: :asc)
-                              .first
-    return if next_conversation.blank?
+    loop do
+      next_conversation = inbox.conversations
+                               .open.unassigned
+                               .order(waiting_since: :asc)
+                               .first
+      break if next_conversation.blank?
 
-    ::AutoAssignment::AgentAssignmentService.new(
-      conversation: next_conversation,
-      allowed_agent_ids: inbox.member_ids_with_assignment_capacity
-    ).perform
+      ::AutoAssignment::AgentAssignmentService.new(
+        conversation: next_conversation,
+        allowed_agent_ids: inbox.member_ids_with_assignment_capacity
+      ).perform
+
+      break if next_conversation.reload.assignee_id.blank?
+    end
   end
 end

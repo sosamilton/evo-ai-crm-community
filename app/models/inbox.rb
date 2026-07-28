@@ -181,8 +181,29 @@ class Inbox < ApplicationRecord
     end
   end
 
+  # Enforcement real de capacidad por canal (contrato v3 §3.3, §4.7).
+  # El límite se define por canal, pero el conteo de conversaciones abiertas
+  # del agente es cruzado entre TODOS los inboxes de los que es miembro, no
+  # solo el inbox actual — evita que un agente con canales del mismo grupo
+  # (ej. WhatsApp + Webchat, límite 1 cada uno) acumule más de una conversación
+  # activa por canal simultáneamente.
   def member_ids_with_assignment_capacity
-    members.ids
+    ::AutoAssignment::ChannelCapacityService.new(inbox: self).eligible_agent_ids
+  end
+
+  # Alcance de selección de agentes por canal (contrato v3 §3.5, §4.7):
+  # `all_agents` (default, retrocompatible) | `teams` | `agents`.
+  # `team_ids`/`agent_ids` son referencias — se resuelven en cada llamada,
+  # sin fotografía expandida de usuarios.
+  def assignment_scope_agent_ids
+    case auto_assignment_config['assignment_scope']
+    when 'teams'
+      Team.where(id: auto_assignment_config['team_ids']).flat_map(&:member_ids).uniq
+    when 'agents'
+      Array(auto_assignment_config['agent_ids']).map(&:to_i)
+    else
+      members.ids
+    end
   end
 
   # Returns the default conversation status for this inbox

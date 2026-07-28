@@ -4,7 +4,7 @@ module AssignmentHandler
 
   included do
     before_save :ensure_assignee_is_from_team
-    after_commit :notify_assignment_change, :process_assignment_changes
+    after_commit :notify_assignment_change, :process_assignment_changes, :clear_queue_label_on_assignment
   end
 
   private
@@ -51,5 +51,14 @@ module AssignmentHandler
 
   def self_assign?(assignee_id)
     assignee_id.present? && Current.user&.id == assignee_id
+  end
+
+  # Contrato v3 §4.1, §4.2: cuando una conversación en cola recibe un agente
+  # (asignación directa o vía QueueReassignmentJob), deja de estar en cola —
+  # se remueve la señal visible de supervisor.
+  def clear_queue_label_on_assignment
+    return unless saved_change_to_assignee_id? && assignee_id.present?
+
+    remove_labels(AutoAssignmentHandler::QUEUED_LABEL)
   end
 end

@@ -12,6 +12,11 @@ module Api
 
         require_permissions({ show: 'inboxes.read' })
 
+        # buffer_minutes: minutos antes del cierre de horario en los que el
+        # endpoint considera que ya NO conviene derivar a un agente humano.
+        # Ej: cierre 15:50, buffer_minutes=10 → closes_within_buffer=true
+        # desde las 15:40. La integración (ej. Typebot) usa esto para
+        # decidir si ofrece handoff humano o replanifica. Default 0 (sin buffer).
         def show
           buffer_minutes = params[:buffer_minutes].presence || 0
 

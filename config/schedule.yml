@@ -88,3 +88,10 @@ automation_rule_runs_cleanup_job:
   cron: '45 3 * * *'
   class: 'AutomationRuleRunsCleanupJob'
   queue: low
+
+# executed every 5 minutes to escalate overdue queued conversations to priority=urgent
+sla_escalation_job:
+  cron: '*/5 * * * *'
+  class: 'SlaEscalationJob'
+  queue: scheduled_jobs
+  description: 'Escalate queued conversations that exceeded their SLA wait threshold'

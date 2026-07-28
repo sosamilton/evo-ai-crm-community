@@ -17,6 +17,35 @@ RSpec.describe RoomChannel, type: :channel do
     allow(OnlineStatusTracker).to receive(:get_available_contacts).and_return([])
   end
 
+  describe '#update_presence (queue reassignment dispatch)' do
+    before do
+      InboxMember.create!(inbox: inbox, user: user)
+      stub_connection(warden_user: nil)
+    end
+
+    context 'when agent transitions from offline to online' do
+      it 'dispatches QueueReassignmentJob for each member inbox' do
+        allow(OnlineStatusTracker).to receive(:get_presence).and_return(false)
+        allow(QueueReassignmentJob).to receive(:perform_later)
+
+        subscribe(user_id: user.id.to_s, pubsub_token: user.pubsub_token)
+
+        expect(QueueReassignmentJob).to have_received(:perform_later).with(inbox_id: inbox.id)
+      end
+    end
+
+    context 'when agent was already online' do
+      it 'does not dispatch QueueReassignmentJob' do
+        allow(OnlineStatusTracker).to receive(:get_presence).and_return(true)
+        allow(QueueReassignmentJob).to receive(:perform_later)
+
+        subscribe(user_id: user.id.to_s, pubsub_token: user.pubsub_token)
+
+        expect(QueueReassignmentJob).not_to have_received(:perform_later)
+      end
+    end
+  end
+
   describe '#subscribed' do
     context 'with valid user pubsub_token' do
       it 'subscribes successfully' do

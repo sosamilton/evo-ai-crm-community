@@ -88,6 +88,6 @@ class Api::V1::TeamsController < Api::V1::BaseController
   end
 
   def team_params
-    params.require(:team).permit(:name, :description, :allow_auto_assign)
+    params.require(:team).permit(:name, :description, :allow_auto_assign, :limit_enabled, :max_assignment_limit)
   end
 end

@@ -30,6 +30,8 @@ module TeamSerializer
       name: team.name,
       description: team.description,
       allow_auto_assign: team.allow_auto_assign,
+      limit_enabled: team.limit_enabled,
+      max_assignment_limit: team.max_assignment_limit,
       members_count: members_count,
       created_at: team.created_at.to_i,
       updated_at: team.updated_at.to_i

@@ -716,7 +716,7 @@ module Api
            { csat_config: [:display_type, :message, { survey_rules: [:operator, { values: [] }, { triggers: [:type, :operator, { values: [] }, { stage_ids: [] }, :pattern, :field, :days, :time, :minutes] }] }] },
            # Contrato v3 §3.5, §4.7: assignment_scope (all_agents|teams|agents),
            # límite de capacidad y precedencia. team_ids/agent_ids son referencias.
-           { auto_assignment_config: [:assignment_scope, :max_assignment_limit, :capacity_precedence, :sla_minutes,
+           { auto_assignment_config: [:assignment_scope, :max_assignment_limit, :limit_enabled, :capacity_precedence, :sla_minutes,
                                        { team_ids: [] }, { agent_ids: [] }] }]
         end
 

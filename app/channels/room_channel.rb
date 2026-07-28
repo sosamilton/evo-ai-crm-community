@@ -33,7 +33,21 @@ class RoomChannel < ApplicationCable::Channel
   end
 
   def update_subscription
+    was_online = @current_user.is_a?(User) && ::OnlineStatusTracker.get_presence(@current_user.class.name, @current_user.id)
     ::OnlineStatusTracker.update_presence(@current_user.class.name, @current_user.id)
+    dispatch_queue_reassignment unless was_online
+  end
+
+  # Contrato v3 §4.2, §4.7: un agente que vuelve a estar online puede tener
+  # capacidad disponible para conversaciones que quedaron en cola mientras
+  # estaba offline — dispara el intento de reasignación por cada inbox del
+  # que es miembro, sin esperar a que se resuelva otra conversación.
+  def dispatch_queue_reassignment
+    return unless @current_user.is_a?(User)
+
+    @current_user.inbox_members.pluck(:inbox_id).each do |inbox_id|
+      ::QueueReassignmentJob.perform_later(inbox_id: inbox_id)
+    end
   end
 
   def current_user

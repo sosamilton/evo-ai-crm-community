@@ -1270,6 +1270,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_08_24_120000) do
     t.boolean "allow_auto_assign", default: true
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.integer "max_assignment_limit"
+    t.boolean "limit_enabled", default: false
     t.index ["name"], name: "index_teams_on_name", unique: true
   end
 

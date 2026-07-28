@@ -14,15 +14,23 @@ RSpec.describe SlaEscalationJob do
   end
   let(:contact) { Contact.create!(name: 'Contact', email: "c-#{SecureRandom.hex(4)}@test.com") }
 
+  before do
+    # Prevent auto-assignment so conversations stay unassigned for SLA tests
+    allow(AutoAssignment::AgentAssignmentService).to receive(:new).and_return(
+      instance_double(AutoAssignment::AgentAssignmentService, perform: nil)
+    )
+  end
+
   def create_queued_conversation(waiting_since:, priority: :medium)
     contact_inbox = ContactInbox.create!(contact: contact, inbox: inbox, source_id: SecureRandom.hex(4))
     Conversation.create!(
       inbox: inbox,
       contact: contact,
       contact_inbox: contact_inbox,
-      waiting_since: waiting_since,
       priority: priority
-    )
+    ).tap do |conv|
+      conv.update_columns(waiting_since: waiting_since)
+    end
   end
 
   describe '#perform' do

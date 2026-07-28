@@ -13,16 +13,14 @@ RSpec.describe QueueReassignmentListener do
   let(:listener) { described_class.instance }
 
   before do
-    Sidekiq::Testing.fake!
-    QueueReassignmentJob.clear
+    ActiveJob::Base.queue_adapter = :test
   end
 
   describe '#conversation_resolved' do
     it 'enqueues QueueReassignmentJob for the conversation inbox' do
       listener.conversation_resolved(event)
 
-      expect(QueueReassignmentJob.jobs.size).to eq(1)
-      expect(QueueReassignmentJob.jobs.first['args'].first['arguments']).to include('inbox_id' => inbox.id)
+      expect(QueueReassignmentJob).to have_been_enqueued.with(inbox_id: inbox.id)
     end
 
     context 'when conversation is nil' do
@@ -31,7 +29,7 @@ RSpec.describe QueueReassignmentListener do
       it 'does not enqueue any job' do
         listener.conversation_resolved(event)
 
-        expect(QueueReassignmentJob.jobs.size).to eq(0)
+        expect(QueueReassignmentJob).not_to have_been_enqueued
       end
     end
   end

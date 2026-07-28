@@ -11,7 +11,9 @@ RSpec.describe QueueReassignmentJob do
 
   def create_conversation(waiting_since: Time.current)
     contact_inbox = ContactInbox.create!(contact: contact, inbox: inbox, source_id: SecureRandom.hex(4))
-    Conversation.create!(inbox: inbox, contact: contact, contact_inbox: contact_inbox, waiting_since: waiting_since)
+    Conversation.create!(inbox: inbox, contact: contact, contact_inbox: contact_inbox).tap do |conv|
+      conv.update_columns(waiting_since: waiting_since)
+    end
   end
 
   before do
@@ -20,6 +22,10 @@ RSpec.describe QueueReassignmentJob do
     allow(Redis::LockManager).to receive(:new).and_return(
       instance_double(Redis::LockManager, lock: true, unlock: true)
     )
+    # Prevent auto-assignment during conversation creation so they stay unassigned
+    allow(AutoAssignment::AgentAssignmentService).to receive(:new).and_return(
+      instance_double(AutoAssignment::AgentAssignmentService, perform: nil)
+    )
   end
 
   describe '#perform' do
@@ -27,6 +33,9 @@ RSpec.describe QueueReassignmentJob do
       it 'assigns the oldest waiting conversation (waiting_since ASC)' do
         older = create_conversation(waiting_since: 1.hour.ago)
         newer = create_conversation(waiting_since: 5.minutes.ago)
+
+        # Allow real assignment for the job execution
+        allow(AutoAssignment::AgentAssignmentService).to receive(:new).and_call_original
 
         described_class.perform_now(inbox_id: inbox.id)
 

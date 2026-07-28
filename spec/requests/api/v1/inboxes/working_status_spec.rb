@@ -69,8 +69,8 @@ RSpec.describe 'Api::V1::Inboxes::WorkingStatus', type: :request do
 
       it 'returns queue_size counting open unassigned conversations' do
         contact = Contact.create!(name: 'Contact', email: "c-#{SecureRandom.hex(4)}@test.com")
-        ContactInbox.create!(contact: contact, inbox: inbox, source_id: SecureRandom.hex(4))
-        Conversation.create!(inbox: inbox, contact: contact, status: :open, assignee_id: nil)
+        contact_inbox = ContactInbox.create!(contact: contact, inbox: inbox, source_id: SecureRandom.hex(4))
+        Conversation.create!(inbox: inbox, contact: contact, contact_inbox: contact_inbox, status: :open, assignee_id: nil)
 
         get "/api/v1/inboxes/#{inbox.id}/working_status", headers: headers, as: :json
 

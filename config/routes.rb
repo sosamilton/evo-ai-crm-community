@@ -108,6 +108,7 @@ Rails.application.routes.draw do
         post 'message_templates/sync', action: :sync_message_templates, on: :member
         post 'message_templates/:template_id/sync_with_whatsapp_cloud',
              action: :sync_template_with_whatsapp_cloud, on: :member
+        resource :working_status, only: [:show], controller: 'inboxes/working_status'
       end
 
       resources :conversations, only: [:index, :create, :show, :update, :destroy], controller: 'conversations' do

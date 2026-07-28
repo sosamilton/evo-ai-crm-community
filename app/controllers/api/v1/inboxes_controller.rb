@@ -713,7 +713,11 @@ module Api
            :enable_auto_assignment, :working_hours_enabled, :out_of_office_message, :out_of_office_message_template_id,
            :timezone, :allow_messages_after_resolved,
            :lock_to_single_conversation, :sender_name_type, :business_name, :default_conversation_status,
-           { csat_config: [:display_type, :message, { survey_rules: [:operator, { values: [] }, { triggers: [:type, :operator, { values: [] }, { stage_ids: [] }, :pattern, :field, :days, :time, :minutes] }] }] }]
+           { csat_config: [:display_type, :message, { survey_rules: [:operator, { values: [] }, { triggers: [:type, :operator, { values: [] }, { stage_ids: [] }, :pattern, :field, :days, :time, :minutes] }] }] },
+           # Contrato v3 §3.5, §4.7: assignment_scope (all_agents|teams|agents),
+           # límite de capacidad y precedencia. team_ids/agent_ids son referencias.
+           { auto_assignment_config: [:assignment_scope, :max_assignment_limit, :capacity_precedence, :sla_minutes,
+                                       { team_ids: [] }, { agent_ids: [] }] }]
         end
 
         def permitted_params(channel_attributes = [])

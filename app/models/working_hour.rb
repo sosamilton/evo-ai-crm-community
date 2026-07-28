@@ -61,6 +61,19 @@ class WorkingHour < ApplicationRecord
     !open_now?
   end
 
+  # Contrato v3 §7 (endpoint working_status, recomendado): ¿el horario
+  # laboral cierra dentro de los próximos `buffer_minutes`? Usado por
+  # integraciones (ej. Typebot) para decidir si vale la pena esperar un
+  # handoff a agente humano o replanificar. `false` cuando ya está cerrado
+  # (`open_now?` manda esa señal) o cuando el día es `open_all_day`.
+  def closes_within_buffer?(buffer_minutes)
+    return false if closed_all_day? || open_all_day? || buffer_minutes.to_i <= 0
+    return false unless open_now?
+
+    close_time = Time.zone.now.in_time_zone(inbox.timezone).change({ hour: close_hour, min: close_minutes })
+    Time.zone.now.in_time_zone(inbox.timezone) >= (close_time - buffer_minutes.to_i.minutes)
+  end
+
   private
 
   def close_after_open

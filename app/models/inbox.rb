@@ -198,7 +198,7 @@ class Inbox < ApplicationRecord
   def assignment_scope_agent_ids
     case auto_assignment_config['assignment_scope']
     when 'teams'
-      Team.where(id: auto_assignment_config['team_ids']).flat_map(&:member_ids).uniq
+      TeamMember.where(team_id: auto_assignment_config['team_ids']).distinct.pluck(:user_id)
     when 'agents'
       Array(auto_assignment_config['agent_ids']).map(&:to_i)
     else

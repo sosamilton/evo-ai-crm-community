@@ -33,6 +33,7 @@ class AutoAssignment::ChannelCapacityService
     return nil unless auto_assignment_config['assignment_scope'] == 'teams'
 
     teams = Team.where(id: auto_assignment_config['team_ids'], limit_enabled: true)
+                .where.not(max_assignment_limit: nil)
     teams.minimum(:max_assignment_limit)
   end
 

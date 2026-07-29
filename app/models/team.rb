@@ -27,6 +27,10 @@ class Team < ApplicationRecord
             uniqueness: { case_sensitive: false },
             length: { maximum: 255 }
   validates :description, length: { maximum: 500 }
+  validates :max_assignment_limit,
+            numericality: { greater_than: 0, only_integer: true },
+            allow_nil: true,
+            if: :limit_enabled?
 
   before_validation do
     self.name = name.strip if attribute_present?('name')

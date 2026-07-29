@@ -32,6 +32,6 @@ class SlaEscalationJob < ApplicationJob
   end
 
   def sla_minutes_for(inbox)
-    inbox.auto_assignment_config['sla_minutes'].presence || default_sla_minutes
+    (inbox.auto_assignment_config || {})['sla_minutes'].presence || default_sla_minutes
   end
 end

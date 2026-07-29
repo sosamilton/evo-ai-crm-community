@@ -28,7 +28,7 @@ class SlaEscalationJob < ApplicationJob
     inbox.conversations.open.unassigned
          .where.not(priority: :urgent)
          .where('waiting_since IS NOT NULL AND waiting_since < ?', threshold_minutes.minutes.ago)
-         .find_each { |conversation| conversation.update_columns(priority: :urgent) }
+         .find_each { |conversation| conversation.update(priority: :urgent) }
   end
 
   def sla_minutes_for(inbox)

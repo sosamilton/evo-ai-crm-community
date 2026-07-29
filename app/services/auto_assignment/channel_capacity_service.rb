@@ -8,7 +8,7 @@ class AutoAssignment::ChannelCapacityService
   # ni qué agente específico recibe la conversación (AgentAssignmentService).
   def eligible_agent_ids
     candidates = inbox.assignment_scope_agent_ids
-    return candidates if effective_limit.blank?
+    return candidates if effective_limit.nil?
 
     counts = open_conversations_counts_for(candidates)
     candidates.select { |id| counts[id].to_i < effective_limit }
